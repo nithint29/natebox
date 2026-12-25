@@ -1,0 +1,12 @@
+FROM --platform=$BUILDPLATFORM node:24-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+FROM node:24-alpine
+WORKDIR /app
+COPY --from=deps /app ./
+COPY server.js ./
+COPY public ./public
+COPY natebox/poker/index.js ./natebox/poker/
+USER node
+CMD ["node","server.js"]
