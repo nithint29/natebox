@@ -55,7 +55,7 @@ socket.on('state', (s) => {
     menu.open = true
   if (previous && previous.playerHost !== s.playerHost && s.playerHost === s.id)
     notify('You’re the host')
-  pokerEffects(previous, s)
+  if (s.game !== 'meld') pokerEffects(previous, s)
 })
 function home() {
   main.innerHTML = `<section class="home"><div class="hero"><div class="art">${card('As')}${card('Kh')}<b class="chip">✦</b></div>
@@ -190,11 +190,11 @@ function lobby(s) {
   <div class="roster">${s.players.map((p) => `<span>${esc(p.name)}${p.id === s.id ? ' (you)' : ''}${p.online ? '' : ' · offline'}</span>`).join('') || 'Waiting for players…'}</div>
   ${
     manages(s)
-      ? `<div class="modes">${['poker', 'arcade'].map((key) => `<button data-do="mode" data-key="${key}" aria-pressed="${mode === key}">${key === 'poker' ? '♠ Classic' : '⚡ Arcade'}</button>`).join('')}</div>
+      ? `<div class="modes">${['poker', 'arcade', 'meld'].map((key) => `<button data-do="mode" data-key="${key}" aria-pressed="${mode === key}">${key === 'poker' ? '♠ Classic' : key === 'arcade' ? '⚡ Arcade' : '✦ Mind Meld'}</button>`).join('')}</div>
   ${mode === 'arcade' ? '<p>3 powers · 10 energy · Play before betting</p>' : ''}
   ${mode === 'arcade' ? `<button data-do="tournament" ${n !== 3 ? 'disabled' : ''}>3-player tournament →</button><p>Winner takes all · Blinds double every 5 hands</p>` : ''}
-  <button data-do="start"  ${n < 2 ? 'disabled' : ''}>${mode === 'arcade' ? 'Party game →' : '♠ &nbsp; Play poker →'}</button>
-  <p>Texas Hold’em · 2–16 players</p>${clear(s)}`
+  ${mode === 'meld' ? `<p>How well do you know each other? Pick in secret, guess together. Two turns each · 3–16 players</p><button data-do="start" ${n < 3 ? 'disabled' : ''}>Play Mind Meld →</button>` : `<button data-do="start"   ${n < 2 ? 'disabled' : ''}>${mode === 'arcade' ? 'Party game →' : '♠ &nbsp; Play poker →'}</button>
+  <p>Texas Hold’em · 2–16 players</p>`}${clear(s)}`
       : '<p>Waiting for the host to start…</p>'
   }${hostMenu(s)}${s.host ? '<button class="quiet" data-do="close">Close room</button>' : ''}</div></section>`
 }
@@ -253,7 +253,7 @@ function poker(s) {
           : `<p>${t.playing ? (me?.bet ? 'Your bet · ' + me.bet : '') : manages(s) ? '' : 'Waiting for the host to deal…'}</p>`
     }${nextHand(s)}${hostMenu(s)}</section>`
 }
-const renderers = { poker, arcade: poker }
+const renderers = { meld, poker, arcade: poker }
 main.oninput = (e) => {
   if (e.target.type === 'range')
     main.querySelector('output').value = e.target.value
@@ -262,6 +262,8 @@ main.onclick = (e) => {
   const type = e.target.closest('button')?.dataset.do
   if (!type) return
   const data = e.target.closest('button').dataset
+  if (type === 'pick')
+    return send('act', { key: data.key, pick: Number(data.pick) })
   if (type === 'mode') {
     mode = data.key
     main.innerHTML = lobby(state)
@@ -283,11 +285,53 @@ main.onclick = (e) => {
   }
   if (
     type === 'lobby' &&
-    !confirm('Return to the lobby and reset chip stacks?')
+    !confirm(state.game === 'meld' ? 'Return to the lobby and reset scores?' : 'Return to the lobby and reset chip stacks?')
   )
     return
   if (type === 'close' && !confirm('End the room for everyone?')) return
   if (['call', 'fold', 'raise'].includes(type))
     send('act', { move: type, to: Number(main.querySelector('input')?.value) })
   else send(type, { game: mode })
+}
+
+function meld(s) {
+  const t = s.table
+  const team = t.team
+  const star = team.find(p => p.id === t.star)
+  const me = team.find(p => p.id === s.id)
+  const online = p => s.players.some(a => a.id === p.id && a.online)
+  const waiting = team.filter(p => !p.locked)
+  const done = t.revealed && t.round === team.length * 2
+  const ranked = [...team].sort((a,b) => b.score - a.score)
+  const names = list => list.map(p => esc(p.name)).join(', ')
+  const winners = ranked.filter(p => p.score === ranked[0].score)
+  const active = me && !me.locked && !t.revealed
+  const skip = !online(star) && !star.locked
+  const hint = t.revealed
+    ? !star.locked ? 'Spotlight offline · No points this round'
+      : names(team.filter(p => p.gain)) ? 'Guessed it! ' + names(team.filter(p => p.gain)) : 'Nobody saw that coming!'
+    : me === star ? 'Choose your favorite. Keep it secret!'
+      : 'Predict what ' + esc(star.name) + ' will pick.'
+  return `<section class="meld">
+    <div class="mm-top"><b>✦ MIND MELD</b><span>Round ${t.round} / ${team.length*2} · ${t.points === 2 ? 'Double points' : '1 pt per match'}</span></div>
+    <div class="mm-track"><div style="width:${50*t.round/team.length}%"></div></div>
+    ${done ? `<div class="mm-win">🏆 ${winners.length > 1 ? 'Tie' : 'Winner'} · ${names(winners)}</div>` : ''}
+    <div class="mm-star">★ ${esc(star.name)} ${t.revealed ? 'chose' : 'is in the spotlight'}${t.revealed ? star.locked ? ' · ' + t.options[star.pick] : ' · skipped' : ''}</div>
+    <h2>${t.question}</h2>
+    <div>${hint}</div>
+    <div class="mm-options">${t.options.map((option,i) => {
+      const match = t.revealed && star.pick === i
+      const tag = active ? 'button' : 'div'
+      return `<${tag} class="mm-option ${match ? 'hit' : me?.pick === i ? 'mine' : ''}" ${active ? `data-do="pick" data-key="${t.key}" data-pick="${i}"` : ''}>
+        <b>${match ? '★' : 'ABCD'[i]}</b><span>${option}${me?.pick === i ? ' ✓' : ''}
+        ${t.revealed ? `<em>${names(team.filter(p => p.pick === i))}</em>` : ''}</span>
+      </${tag}>`
+    }).join('')}</div>
+    ${!t.revealed ? `<p>${me?.locked ? 'Locked in! · ' : ''}${team.length-waiting.length} / ${team.length} ready</p>` : ''}
+    <div class="mm-scores">${ranked.map(p => `<span>${p === star ? '★ ' : ''}${esc(p.name)} <b>${p.score}</b>${p.gain ? ' <i>+' + p.gain + '</i>' : ''}${!online(p) ? ' · offline' : !t.revealed && p.locked ? ' ✓' : ''}</span>`).join('')}</div>
+    ${manages(s) ? `<div class="mm-nav">
+      ${!done && (t.revealed || skip || !waiting.some(online)) ? `<button data-do="deal">${t.revealed ? 'Next round →' : skip ? 'Skip offline turn' : 'Reveal without offline players'}</button>` : ''}
+      <button class="quiet" data-do="lobby">Back to lobby</button></div>` : ''}
+    ${hostMenu(s)}
+  </section>`
 }

@@ -59,3 +59,9 @@ You start with three random powers and 10 energy. Play as many powers as your en
 Clone copies the most recent non-Clone power this hand, including your own, into its slot. Using that copy costs the usual energy. EMP prevents further powers through the current betting round. X-Ray reveals one random hidden card from each opponent still in the hand. Everyone sees these cards until replaced. Engineer publicly selects the top card from three candidates and discards the other two. Reload or Upgrade can draw it, Scanner can discard it, and another Engineer can change it. Scanner privately shows two cards and publicly reports whether one was discarded. Intel continues through EMP. Deck powers remain available on the river when the deck allows.
 
 Disintegrate can only remove a card dealt this betting round. Going all-in protects every card already on the board. Later streets are still eligible. Our provisional house rule removes cards without replacement and leaves at least three shared cards by showdown. The server reserves enough cards to finish the hand, so some draws may become unavailable at large tables.
+
+## Play Mind Meld
+
+Host a room on a shared screen and join from 3–16 phones. Select **Mind Meld** in the lobby. The spotlight player privately taps their favorite answer while everyone else guesses what they chose. Picks lock on tap. Once everyone answers, compare guesses and ask the spotlight player to explain their pick.
+
+Each match earns the guesser one point, doubled on the second lap. Everyone gets two turns in the spotlight. Five players play ten different questions. Highest score wins and ties share the win. The host advances rounds and can skip missing players. Return to the lobby for a new roster or rematch.

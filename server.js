@@ -7,7 +7,8 @@ import QRCode from 'qrcode'
 import * as poker from './natebox/poker/index.js'
 
 import * as arcade from './natebox/arcade/index.js'
-const games = { poker, arcade }
+import * as meld from './natebox/meld/index.js'
+const games = { poker, arcade, meld }
 const rooms = new Map()
 const files = {
   '/effects.js': ['effects.js', 'text/javascript'],
@@ -173,7 +174,7 @@ io.on('connection', (socket) => {
         reply({ token: me.token, code: r.code })
         return publish(r)
       }
-      if (type === 'act' && r.game && version === r.version && me !== r.host)
+      if (type === 'act' && r.game && (r.game === 'meld' || version === r.version) && me !== r.host)
         games[r.game].act(r.state, me.id, data)
       else if (me === r.host || me.id === r.playerHost) {
         if (version !== r.version && type !== 'close')
@@ -228,3 +229,4 @@ io.on('connection', (socket) => {
 server.listen(port, '0.0.0.0', () =>
   console.log('Natebox on port ' + server.address().port),
 )
+

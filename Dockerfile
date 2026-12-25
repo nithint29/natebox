@@ -9,5 +9,7 @@ COPY server.js ./
 COPY --chown=node:node public ./public
 COPY natebox/poker/index.js ./natebox/poker/
 COPY natebox/arcade/index.js ./natebox/arcade/
+COPY natebox/meld/index.js ./natebox/meld/
 USER node
 CMD ["node","server.js"]
+
