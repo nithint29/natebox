@@ -6,7 +6,7 @@ FROM node:24-alpine
 WORKDIR /app
 COPY --from=deps /app ./
 COPY server.js ./
-COPY public ./public
+COPY --chown=node:node public ./public
 COPY natebox/poker/index.js ./natebox/poker/
 USER node
 CMD ["node","server.js"]

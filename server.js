@@ -52,7 +52,11 @@ const server = createServer(async (req, res) => {
   const file = Object.hasOwn(files, url.pathname) && files[url.pathname]
   if (!file) return res.writeHead(404).end()
   res.setHeader('Content-Type', file[1] + '; charset=utf-8')
-  res.end(readFileSync(new URL('./public/' + file[0], import.meta.url)))
+  try {
+    res.end(readFileSync(new URL('./public/' + file[0], import.meta.url)))
+  } catch {
+    res.writeHead(404).end()
+  }
 })
 const io = new Server(server, { maxHttpBufferSize: 8192 })
 const online = (r) => r.players.filter((p) => p.socket)
