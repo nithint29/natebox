@@ -45,10 +45,16 @@ socket.on('closed', () => {
   location.replace('/')
 })
 socket.on('state', (s) => {
+  const expanded = main.querySelector('.host-menu')?.open
   const previous = state
   state = s
   statusText.textContent = '● Room  ' + s.code
   main.innerHTML = s.table ? renderers[s.game](s) : lobby(s)
+  const menu = main.querySelector('.host-menu')
+  if (menu && expanded && previous?.playerHost === s.playerHost)
+    menu.open = true
+  if (previous && previous.playerHost !== s.playerHost && s.playerHost === s.id)
+    notify('You’re the host')
   pokerEffects(previous, s)
 })
 function home() {
@@ -72,17 +78,36 @@ const clear = (s) =>
   s.players.some((p) => !p.online)
     ? '<button class="secondary" data-do="clear">Remove offline players</button>'
     : ''
+const manages = (s) => s.host || s.playerHost === s.id
+function hostMenu(s) {
+  const host = s.players.find((p) => p.id === s.playerHost)
+  if (!host) return ''
+  const label =
+    host.id === s.id
+      ? 'You’re the host'
+      : 'Host · ' + esc(host.name) + (host.online ? '' : ' (offline)')
+  const others = s.players.filter((p) => p.online && p.id !== s.playerHost)
+  if (!manages(s) || !others.length)
+    return '<div class="host-name">' + label + '</div>'
+  return `<details class="host-menu"><summary>${label} · Change host</summary>
+ ${others.map((p) => `<button class="secondary" data-do="promote" data-target="${p.id}">Make ${esc(p.name)} host</button>`).join('')}
+ </details>`
+}
+function nextHand(s) {
+  if (s.table.playing || !manages(s)) return ''
+  return `<button data-do="deal" ${s.players.filter((p) => p.online).length < 2 ? 'disabled' : ''}>Next hand →</button><button class="secondary" data-do="lobby">Back to lobby</button>${clear(s)}`
+}
 function lobby(s) {
   const n = s.players.filter((p) => p.online).length
   return `<section class="lobby ${s.host ? '' : 'mobile'}">${s.host ? `<div class="invite"><small>SCAN TO JOIN</small>${qr(s)}<h1>${s.code}</h1><p>Join on your phone to play.</p></div>` : ''}
   <div><small>${n} / 16 CONNECTED</small><h2>${s.host ? 'Gather your crew' : 'You’re in!'}</h2>
   <div class="roster">${s.players.map((p) => `<span>${esc(p.name)}${p.id === s.id ? ' (you)' : ''}${p.online ? '' : ' · offline'}</span>`).join('') || 'Waiting for players…'}</div>
   ${
-    s.host
+    manages(s)
       ? `<button data-do="start" ${n < 2 ? 'disabled' : ''}>♠ &nbsp; Play poker →</button>
-  <p>Texas Hold’em · 2–16 players</p>${clear(s)}<button class="quiet" data-do="close">Close room</button>`
+  <p>Texas Hold’em · 2–16 players</p>${clear(s)}`
       : '<p>Waiting for the host to start…</p>'
-  }</div></section>`
+  }${hostMenu(s)}${s.host ? '<button class="quiet" data-do="close">Close room</button>' : ''}</div></section>`
 }
 function card(c) {
   if (!c) return '<div class="card blank"></div>'
@@ -113,7 +138,7 @@ function poker(s) {
       <small>${!online ? 'Offline' : !p.stack && t.playing ? 'All in' : p.action} ${(t.playing && p.bet) || ''}</small></div>`
       })
       .join('')}</section>
-    <footer>${t.playing ? '' : `<button data-do="deal">Next hand →</button><button class="secondary" data-do="lobby">Back to lobby</button>${clear(s)}`}
+    <footer>${nextHand(s)}${hostMenu(s)}
     <button class="quiet" data-do="close">Close room</button></footer>`
   }
   const me = t.seats.find((p) => p.id === s.id)
@@ -132,8 +157,8 @@ function poker(s) {
     <button class="raise" data-do="raise">Raise to <output>${o.min}</output></button>`
         : ''
     }`
-        : `<p>${t.playing ? (me?.bet ? 'Your bet · ' + me.bet : '') : 'Waiting for the host to deal…'}</p>`
-    }</section>`
+        : `<p>${t.playing ? (me?.bet ? 'Your bet · ' + me.bet : '') : manages(s) ? '' : 'Waiting for the host to deal…'}</p>`
+    }${nextHand(s)}${hostMenu(s)}</section>`
 }
 const renderers = { poker }
 main.oninput = (e) => {
@@ -143,6 +168,18 @@ main.oninput = (e) => {
 main.onclick = (e) => {
   const type = e.target.closest('button')?.dataset.do
   if (!type) return
+  if (type === 'promote') {
+    const target = e.target.closest('button').dataset.target
+    const player = state.players.find((p) => p.id === target)
+    if (player && confirm('Make ' + player.name + ' the player host?'))
+      send(type, { target })
+    return
+  }
+  if (
+    type === 'lobby' &&
+    !confirm('Return to the lobby and reset chip stacks?')
+  )
+    return
   if (type === 'close' && !confirm('End the room for everyone?')) return
   if (['call', 'fold', 'raise'].includes(type))
     send('act', { move: type, to: Number(main.querySelector('input')?.value) })

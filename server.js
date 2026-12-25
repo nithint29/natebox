@@ -60,7 +60,24 @@ const server = createServer(async (req, res) => {
 })
 const io = new Server(server, { maxHttpBufferSize: 8192 })
 const online = (r) => r.players.filter((p) => p.socket)
+// The shared screen retains room ownership. The player host keeps a normal seat.
+function syncHost(r) {
+  if (!r.players.some((p) => p.id === r.playerHost))
+    r.playerHost = online(r)[0]?.id
+  if (online(r).some((p) => p.id === r.playerHost)) {
+    clearTimeout(r.hostTimer)
+    r.hostTimer = null
+  } else if (r.playerHost && !r.hostTimer) {
+    // Give a phone time to reconnect after refreshing or switching networks.
+    r.hostTimer = setTimeout(() => {
+      r.hostTimer = null
+      r.playerHost = online(r)[0]?.id
+      publish(r)
+    }, 15000)
+  }
+}
 function publish(r) {
+  syncHost(r)
   r.updated = Date.now()
   r.version++
   const players = r.players.map(({ id, name, socket }) => ({
@@ -74,6 +91,7 @@ function publish(r) {
         code: r.code,
         version: r.version,
         host: p === r.host,
+        playerHost: r.playerHost,
         id: p.id,
         players,
         game: r.game,
@@ -89,6 +107,7 @@ function publish(r) {
     }, 30000)
 }
 function close(r) {
+  clearTimeout(r.hostTimer)
   clearTimeout(r.timer)
   rooms.delete(r.code)
   for (const p of [r.host, ...r.players])
@@ -153,12 +172,20 @@ io.on('connection', (socket) => {
         reply({ token: me.token, code: r.code })
         return publish(r)
       }
-      if (me === r.host) {
-        if (type === 'close') {
+      if (type === 'act' && r.game && version === r.version && me !== r.host)
+        games[r.game].act(r.state, me.id, data)
+      else if (me === r.host || me.id === r.playerHost) {
+        if (version !== r.version && type !== 'close')
+          throw Error('Room changed. Try again.')
+        if (type === 'close' && me === r.host) {
           reply({})
           return close(r)
         }
-        if (type === 'clear' && !r.state?.playing) r.players = online(r)
+        if (type === 'promote') {
+          const target = online(r).find((p) => p.id === data.target)
+          if (!target) throw Error('Choose a connected player.')
+          r.playerHost = target.id
+        } else if (type === 'clear' && !r.state?.playing) r.players = online(r)
         else if (type === 'start' && !r.game && Object.hasOwn(games, game)) {
           const state = games[game].create()
           games[game].deal(state, online(r))
@@ -170,9 +197,12 @@ io.on('connection', (socket) => {
           r.game = null
           r.state = null
         } else throw Error('Unavailable right now.')
-      } else if (type === 'act' && r.game && version === r.version)
-        games[r.game].act(r.state, me.id, data)
-      else throw Error('Table changed. Try again.')
+      } else
+        throw Error(
+          type === 'act'
+            ? 'Table changed. Try again.'
+            : 'Only the host can do that.',
+        )
       reply({})
       publish(r)
     } catch (e) {

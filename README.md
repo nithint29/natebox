@@ -34,3 +34,9 @@ This first version is for trusted groups on a local network. Local HTTP is unenc
 ## Table effects
 
 The shared display animates deals, bets, folds and payouts. At nine players the table switches to a compact grid. Phones signal your turn and show your private cards. Use the sound button on each device to mute effects. Motion follows the device’s reduced-motion preference.
+
+## Hosting from a phone
+
+The first player to join becomes the player host. They can start poker, deal the next hand, return to the lobby and remove offline players between hands. Select **Change host** on the host phone or shared screen to promote another connected player. Host changes leave cards, chip stacks and turn order in place.
+
+The host has 15 seconds to reconnect before the role passes to the earliest connected player. The shared screen keeps its controls and is the only device that can close the room.

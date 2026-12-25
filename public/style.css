@@ -512,3 +512,29 @@ aside {
     top: auto !important;
   }
 }
+.host-menu,
+.host-name {
+  color: var(--purple);
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+  margin: 8px auto;
+  max-width: 430px;
+  overflow-wrap: anywhere;
+}
+.host-menu summary {
+  cursor: pointer;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff0d;
+}
+.host-menu button {
+  overflow-wrap: anywhere;
+}
+footer .host-menu,
+footer .host-name {
+  margin: 0;
+}
+footer .host-menu button {
+  width: 100%;
+}
