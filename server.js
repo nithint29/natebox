@@ -6,7 +6,8 @@ import { Server } from 'socket.io'
 import QRCode from 'qrcode'
 import * as poker from './natebox/poker/index.js'
 
-const games = { poker }
+import * as arcade from './natebox/arcade/index.js'
+const games = { poker, arcade }
 const rooms = new Map()
 const files = {
   '/effects.js': ['effects.js', 'text/javascript'],
@@ -185,9 +186,16 @@ io.on('connection', (socket) => {
           const target = online(r).find((p) => p.id === data.target)
           if (!target) throw Error('Choose a connected player.')
           r.playerHost = target.id
-        } else if (type === 'clear' && !r.state?.playing) r.players = online(r)
+        } else if (
+          type === 'clear' &&
+          !r.state?.playing &&
+          !r.state?.tournament
+        )
+          r.players = online(r)
         else if (type === 'start' && !r.game && Object.hasOwn(games, game)) {
-          const state = games[game].create()
+          const state = games[game].create(
+            game === 'arcade' && data.tournament === true,
+          )
           games[game].deal(state, online(r))
           r.game = game
           r.state = state

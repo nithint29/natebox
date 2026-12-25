@@ -51,7 +51,13 @@ export function deal(g, players) {
     ;[deck[i], deck[j]] = [deck[j], deck[i]]
   }
   for (const p of seats) p.cards = deck.splice(0, 2)
-  const button = (seats.findIndex((p) => p.id === previous) + 1) % seats.length
+  const bigBlind = g.bigBlind ?? 20
+  let button = (seats.findIndex((p) => p.id === previous) + 1) % seats.length
+  if (g.tournament && old.length && seats.length < old.length) {
+    // Advance clockwise past eliminated players, even if the dealer busted.
+    const nextDealer = next(g, g.button, (p) => p.stack > 0)
+    button = seats.findIndex((p) => p.id === old[nextDealer].id)
+  }
   Object.assign(g, {
     seats,
     button,
@@ -61,13 +67,15 @@ export function deal(g, players) {
     street: 0,
     results: [],
     playing: true,
-    price: 20,
-    min: 20,
+    price: bigBlind,
+    min: bigBlind,
   })
   const sb = seats.length === 2 ? button : next(g, button, live)
   const bb = next(g, sb, live)
-  pay(seats[sb], 10)
-  pay(seats[bb], 20)
+  pay(seats[sb], bigBlind / 2)
+  pay(seats[bb], bigBlind)
+  if (g.tournament && seats.filter(active).length < 2)
+    g.price = Math.max(...seats.map((p) => p.bet))
   seats[sb].action = 'Small blind'
   seats[bb].action = 'Big blind'
   advance(g, bb)
@@ -135,9 +143,12 @@ function advance(g, from) {
     }
     if (g.street === 3) break
     g.street++
-    g.board.push(...g.deck.splice(0, g.street === 1 ? 3 : 1))
+    const count = g.street === 1 ? 3 : 1
+    g.board.push(
+      ...(g.drawBoard ? g.drawBoard(count) : g.deck.splice(0, count)),
+    )
     g.price = 0
-    g.min = 20
+    g.min = g.bigBlind ?? 20
     for (const p of g.seats) {
       p.bet = 0
       p.acted = null

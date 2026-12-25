@@ -95,7 +95,93 @@ function hostMenu(s) {
 }
 function nextHand(s) {
   if (s.table.playing || !manages(s)) return ''
-  return `<button data-do="deal" ${s.players.filter((p) => p.online).length < 2 ? 'disabled' : ''}>Next hand →</button><button class="secondary" data-do="lobby">Back to lobby</button>${clear(s)}`
+  const a = s.table.arcade
+  const lobbyButton =
+    '<button class="secondary" data-do="lobby">Back to lobby</button>'
+  if (a?.winner) return lobbyButton
+  if (
+    a?.tournament &&
+    s.table.seats.some(
+      (p) => p.stack > 0 && !s.players.some((q) => q.id === p.id && q.online),
+    )
+  )
+    return '<p>Waiting for players to reconnect</p>' + lobbyButton
+  return `<button data-do="deal"  ${s.players.filter((p) => p.online).length < 2 ? 'disabled' : ''}>Next hand →</button>${lobbyButton}${a?.tournament ? '' : clear(s)}`
+}
+let mode = 'poker'
+const tips = {
+  Upgrade: 'Draw a third card and discard one.',
+  Reload: 'Replace one or both private cards.',
+  Scanner: 'Peek at two cards and optionally discard one.',
+  Engineer:
+    'Choose the top card from three public cards. A private draw can take it first.',
+  Disintegrate:
+    'Remove a card dealt this round. Going all-in protects cards already on the table. House rule · Leave at least three by showdown.',
+  'X-Ray':
+    'Publicly reveal one random hidden card from each opponent still in the hand.',
+  Intel: 'Track the top card for this hand.',
+  EMP: 'Block all powers until the next betting round.',
+  Clone: 'Copy the last power. Pay its cost separately to use it.',
+}
+const face = (c) =>
+  (({ T: '10' })[c[0]] || c[0]) + { c: '♣', s: '♠', h: '♥', d: '♦' }[c[1]]
+function feed(a) {
+  if (!a) return ''
+  const lines = [
+    a.locked && 'EMP · Powers blocked this round',
+    a.winner && '🏆 ' + esc(a.winner) + ' wins the tournament',
+    a.shielded && 'All-in · Current board protected',
+    a.destroyed.length && 'Destroyed · ' + a.destroyed.map(face).join(' '),
+    a.candidates && 'Engineer · ' + a.candidates.map(face).join('  '),
+    ...a.revealed.map(
+      (p) => esc(p.name) + ' shows ' + p.cards.map(face).join(' '),
+    ),
+    ...a.events.slice(0, 2).map(esc),
+  ].filter(Boolean)
+  return lines.length
+    ? '<div class="feed" aria-live="polite">' + lines.join('<br>') + '</div>'
+    : ''
+}
+function rack(a) {
+  if (!a || a.energy == null) return ''
+  const title =
+    '<strong>⚡ ' +
+    a.energy +
+    ' / 15</strong>' +
+    (a.top ? ' · Intel ' + face(a.top) : '')
+  if (a.pending) {
+    const { key, options } = a.pending
+    const verb = {
+      Upgrade: 'Discard one',
+      Scanner: 'Discard one or keep both',
+      Reload: 'Replace',
+      Engineer: 'Choose next card',
+      Disintegrate: 'Remove',
+    }
+    return (
+      title +
+      '<p>' +
+      key +
+      ' · ' +
+      verb[key] +
+      '</p><div class="rack">' +
+      options
+        .map(
+          (v, i) =>
+            `<button data-do="choose" data-index="${i}">${v.length !== 2 ? esc(v) : face(v)}</button>`,
+        )
+        .join('') +
+      '</div>'
+    )
+  }
+  return (
+    title +
+    `<div class="rack">${a.powers.map((p, i) => (p ? `<button data-do="power" data-index="${i}" ${p.enabled ? '' : 'disabled'}>${p.key}<br>⚡ ${p.cost}</button>` : '<button disabled>Used</button>')).join('')}</div>
+ <details class="guide"><summary>Power guide</summary>Play multiple powers on your turn before betting, as long as you have enough energy. Used slots refill next hand. Recover 2 energy per hand.
+ ${Object.entries(tips)
+   .map(([key, tip]) => `<div><b>${key}</b> · ${tip}</div>`)
+   .join('')}</details>`
+  )
 }
 function lobby(s) {
   const n = s.players.filter((p) => p.online).length
@@ -104,7 +190,10 @@ function lobby(s) {
   <div class="roster">${s.players.map((p) => `<span>${esc(p.name)}${p.id === s.id ? ' (you)' : ''}${p.online ? '' : ' · offline'}</span>`).join('') || 'Waiting for players…'}</div>
   ${
     manages(s)
-      ? `<button data-do="start" ${n < 2 ? 'disabled' : ''}>♠ &nbsp; Play poker →</button>
+      ? `<div class="modes">${['poker', 'arcade'].map((key) => `<button data-do="mode" data-key="${key}" aria-pressed="${mode === key}">${key === 'poker' ? '♠ Classic' : '⚡ Arcade'}</button>`).join('')}</div>
+  ${mode === 'arcade' ? '<p>3 powers · 10 energy · Play before betting</p>' : ''}
+  ${mode === 'arcade' ? `<button data-do="tournament" ${n !== 3 ? 'disabled' : ''}>3-player tournament →</button><p>Winner takes all · Blinds double every 5 hands</p>` : ''}
+  <button data-do="start"  ${n < 2 ? 'disabled' : ''}>${mode === 'arcade' ? 'Party game →' : '♠ &nbsp; Play poker →'}</button>
   <p>Texas Hold’em · 2–16 players</p>${clear(s)}`
       : '<p>Waiting for the host to start…</p>'
   }${hostMenu(s)}${s.host ? '<button class="quiet" data-do="close">Close room</button>' : ''}</div></section>`
@@ -123,11 +212,12 @@ function poker(s) {
   const results = t.results
     .map((w) => `<div>${esc(w.name)} +${w.won} · ${esc(w.reason)}</div>`)
     .join('')
-  const info = `<small>HAND ${t.hand} &nbsp; / &nbsp; ${t.street}</small>`
+  const blind = t.arcade?.bigBlind ?? 20
+  const info = `<small>${t.arcade?.tournament ? 'SIT & GO · ' + blind / 2 + '/' + blind + ' · ' : ''}${t.arcade ? 'ARCADE / ' : ''}HAND ${t.hand} &nbsp; / &nbsp; ${t.street}</small>`
   const turn = actor ? esc(actor.name) + ' to act' : ''
   const pot = `<strong>Pot &nbsp; ${chips(t.pot)}</strong>`
   if (s.host) {
-    return `<div class="bar"><div><h2>Texas Hold’em</h2>${info} · Blinds 10 / 20</div><div>Join &nbsp; <b>${s.code}</b> ${qr(s)}</div></div>
+    return `<div class="bar"><div><h2>${t.arcade ? 'Arcade Poker' : 'Texas Hold’em'}</h2>${info}${t.arcade?.tournament ? '' : ' · Blinds 10 / 20'}</div><div>Join &nbsp; <b>${s.code}</b> ${qr(s)}</div></div>
     <section class="felt ${t.seats.length > 8 ? 'crowd' : ''}" style="--cols:${Math.ceil(t.seats.length / 2)}"><div class="center">${t.playing ? pot : ''}${board(t)}<div class="outcome">${results || turn}</div></div>
     ${t.seats
       .map((p, i) => {
@@ -138,18 +228,21 @@ function poker(s) {
       <small>${!online ? 'Offline' : !p.stack && t.playing ? 'All in' : p.action} ${(t.playing && p.bet) || ''}</small></div>`
       })
       .join('')}</section>
-    <footer>${nextHand(s)}${hostMenu(s)}
+    ${feed(t.arcade)}<footer>${nextHand(s)}${hostMenu(s)}
     <button class="quiet" data-do="close">Close room</button></footer>`
   }
   const me = t.seats.find((p) => p.id === s.id)
   const o = t.options
-  return `<section class="mobile">${info}<div class="bar"><strong>${me ? esc(me.name) : 'Waiting for next hand'}</strong><span>${me ? chips(me.stack) : ''}</span></div>
+  return `<section class="mobile">${info}<div class="bar"><strong>${me ? esc(me.name) : t.arcade?.tournament ? 'Spectating' : 'Waiting for next hand'}</strong><span>${me ? chips(me.stack) : ''}</span></div>
     ${board(t)}<p>${t.playing ? pot : results}</p>
     ${me ? `<div class="hand">${t.cards.map(card).join('')}</div>` : ''}
     <h2 aria-live="polite">${o ? 'Your turn' : !t.playing ? 'Hand over' : me?.folded ? 'You folded' : turn}</h2>
+    ${feed(t.arcade)}${t.playing ? rack(t.arcade) : ''}
     ${
-      o
-        ? `<div class="actions"><button data-do="fold" class="secondary">Fold</button>
+      t.arcade?.pending
+        ? ''
+        : o
+          ? `<div class="actions"><button data-do="fold" class="secondary">Fold</button>
     <button data-do="call">${o.call ? 'Call ' + o.call : 'Check'}</button></div>
     ${
       o.canRaise
@@ -157,10 +250,10 @@ function poker(s) {
     <button class="raise" data-do="raise">Raise to <output>${o.min}</output></button>`
         : ''
     }`
-        : `<p>${t.playing ? (me?.bet ? 'Your bet · ' + me.bet : '') : manages(s) ? '' : 'Waiting for the host to deal…'}</p>`
+          : `<p>${t.playing ? (me?.bet ? 'Your bet · ' + me.bet : '') : manages(s) ? '' : 'Waiting for the host to deal…'}</p>`
     }${nextHand(s)}${hostMenu(s)}</section>`
 }
-const renderers = { poker }
+const renderers = { poker, arcade: poker }
 main.oninput = (e) => {
   if (e.target.type === 'range')
     main.querySelector('output').value = e.target.value
@@ -168,6 +261,19 @@ main.oninput = (e) => {
 main.onclick = (e) => {
   const type = e.target.closest('button')?.dataset.do
   if (!type) return
+  const data = e.target.closest('button').dataset
+  if (type === 'mode') {
+    mode = data.key
+    main.innerHTML = lobby(state)
+    return
+  }
+  if (type === 'tournament')
+    return send('start', { game: 'arcade', tournament: true })
+  if (type === 'power' || type === 'choose')
+    return send('act', {
+      move: type,
+      [type === 'power' ? 'slot' : 'index']: Number(data.index),
+    })
   if (type === 'promote') {
     const target = e.target.closest('button').dataset.target
     const player = state.players.find((p) => p.id === target)
@@ -183,5 +289,5 @@ main.onclick = (e) => {
   if (type === 'close' && !confirm('End the room for everyone?')) return
   if (['call', 'fold', 'raise'].includes(type))
     send('act', { move: type, to: Number(main.querySelector('input')?.value) })
-  else send(type, { game: 'poker' })
+  else send(type, { game: mode })
 }

@@ -538,3 +538,52 @@ footer .host-name {
 footer .host-menu button {
   width: 100%;
 }
+.modes,
+.rack {
+  display: flex;
+  gap: 6px;
+}
+.modes {
+  background: #191425;
+  padding: 5px;
+  border-radius: 18px;
+  margin: 12px 0;
+}
+.modes button,
+.rack button {
+  margin: 0;
+  min-width: 0;
+  padding: 8px 3px;
+  overflow-wrap: anywhere;
+}
+.modes [aria-pressed='false'] {
+  background: transparent;
+  color: #cec5dc;
+}
+.rack {
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.rack button {
+  flex: 1 1 28%;
+  background: #d4befc;
+  font-size: clamp(12px, 3.5vw, 16px);
+}
+.guide,
+.feed {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #dccafc;
+  margin: 10px auto;
+  overflow-wrap: anywhere;
+}
+.guide[open] {
+  text-align: left;
+}
+.guide summary {
+  cursor: pointer;
+  text-align: center;
+}
+.feed {
+  text-align: center;
+}

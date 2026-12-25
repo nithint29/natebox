@@ -40,3 +40,22 @@ The shared display animates deals, bets, folds and payouts. At nine players the 
 The first player to join becomes the player host. They can start poker, deal the next hand, return to the lobby and remove offline players between hands. Select **Change host** on the host phone or shared screen to promote another connected player. Host changes leave cards, chip stacks and turn order in place.
 
 The host has 15 seconds to reconnect before the role passes to the earliest connected player. The shared screen keeps its controls and is the only device that can close the room.
+
+### Arcade Poker
+
+On the shared screen or host phone, select **Arcade** before starting. Classic is the default. Return to the lobby between hands to change modes and reset stacks.
+
+**Tournament** starts with exactly three players and 1,000 chips each. Blinds start at 10/20 and double every five hands up to 2,560/5,120. Players with no chips are eliminated. Late arrivals spectate. The last player with chips wins. **Party game** keeps the 2–16 player format with fixed blinds and automatic rebuys.
+
+You start with three random powers and 10 energy. Play as many powers as your energy allows on your turn before betting. Each new hand refills used slots and restores two energy up to 15. Open **Power guide** on your phone for details.
+
+| Energy | Powers |
+| --- | --- |
+| 2 | Clone, X-Ray |
+| 3 | Intel, EMP |
+| 4 | Disintegrate, Scanner |
+| 5 | Engineer, Reload, Upgrade |
+
+Clone copies the most recent non-Clone power this hand, including your own, into its slot. Using that copy costs the usual energy. EMP prevents further powers through the current betting round. X-Ray reveals one random hidden card from each opponent still in the hand. Everyone sees these cards until replaced. Engineer publicly selects the top card from three candidates and discards the other two. Reload or Upgrade can draw it, Scanner can discard it, and another Engineer can change it. Scanner privately shows two cards and publicly reports whether one was discarded. Intel continues through EMP. Deck powers remain available on the river when the deck allows.
+
+Disintegrate can only remove a card dealt this betting round. Going all-in protects every card already on the board. Later streets are still eligible. Our provisional house rule removes cards without replacement and leaves at least three shared cards by showdown. The server reserves enough cards to finish the hand, so some draws may become unavailable at large tables.

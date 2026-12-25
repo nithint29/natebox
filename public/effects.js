@@ -45,7 +45,7 @@ function cue(key, level = 0.5, delay = 0) {
 function pokerEffects(previous, s) {
   const t = s.table,
     old = previous?.table
-  if (s.game !== 'poker' || !t) return
+  if (!t) return
   const fresh = !old || old.hand !== t.hand
   const seat = (id) => document.querySelector('[data-player="' + id + '"]')
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches

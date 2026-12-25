@@ -8,5 +8,6 @@ COPY --from=deps /app ./
 COPY server.js ./
 COPY --chown=node:node public ./public
 COPY natebox/poker/index.js ./natebox/poker/
+COPY natebox/arcade/index.js ./natebox/arcade/
 USER node
 CMD ["node","server.js"]
