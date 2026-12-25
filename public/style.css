@@ -615,3 +615,49 @@ footer .host-menu button {
   .mm-track { margin-bottom:14px }
   .mm-top,.modes button { font-size:13px }
 }
+
+/* Mind Meld touch layouts */
+.mm-confetti { position:fixed; top:-12px; width:7px; height:11px; border-radius:2px; z-index:20; pointer-events:none }
+.meld { padding-bottom:max(12px,env(safe-area-inset-bottom)); color:#fffaf0 }
+.meld button { touch-action:manipulation; min-height:48px }
+.mm-top { font-size:14px; letter-spacing:.01em }
+.mm-top b { color:var(--green); letter-spacing:.06em }
+.mm-track { background:#ffffff1a; margin:10px 0 19px }
+.mm-track div { background:linear-gradient(90deg,#9e87fc,#d3fc75) }
+.mm-star { background:#ffdc8d; padding:7px 14px; font-size:15px }
+.meld h2 { text-wrap:balance; margin:15px auto 9px; line-height:1.13 }
+.mm-hint { font-size:16px; color:#e0d5fa; line-height:1.35 }
+.mm-options { margin:18px 0 }
+.mm-option { background:linear-gradient(115deg,#42335d,#362a4e); border:1px solid #675384; border-bottom:4px solid #21182f; box-shadow:0 3px 9px #110a221c; padding:16px; min-height:76px; transition:transform .12s; line-height:1.18; letter-spacing:-.015em; font-weight:750 }
+.mm-option span { min-width:0 }
+.mm-option b { flex:none; font-size:19px; padding:9px 0; line-height:22px }
+button.mm-option:active { transform:translateY(2px) scale(.98) }
+.mm-option.mine { background:#513c78; border-color:#cbb3ff; box-shadow:inset 0 0 0 1px #cbb3ff }
+.locked .mm-option:not(.mine) { opacity:.68 }
+.mm-option.hit { background:var(--green); color:#211630; border-color:#9cc647 }
+.mm-option.hit b { background:#241935; color:var(--green) }
+.mm-option em:empty { display:none }
+.mm-option em { font-size:14px }
+.meld p { margin:10px auto; font-size:14px; color:#ede3ff }
+.mm-scores span { padding:7px 11px; background:#ffffff0e; border:1px solid #ffffff19; font-size:14px; overflow-wrap:anywhere }
+.mm-nav { margin-top:12px }
+.mm-nav button { margin:0 }
+.meld button:focus-visible { outline:3px solid #82e3ed; outline-offset:3px }
+@media(max-width:620px) {
+  .mm-top { font-size:12px; gap:4px }
+  .mm-track { margin:9px 0 14px }
+  .mm-star { font-size:14px }
+  .mm-hint { font-size:15px }
+  .mm-options { gap:8px; margin:14px 0 }
+  .mm-option { padding:10px 12px; min-height:60px; gap:12px; border-radius:17px }
+  .mm-option b { min-width:34px; font-size:17px; padding:6px 0; border-radius:10px }
+  .mm-nav button:first-child { width:100% }
+  .mm-nav button.quiet { font-size:14px; min-height:44px }
+  .mm-scores { gap:5px }
+  .mm-scores span { font-size:13px; padding:6px 9px }
+  header:has(+ main .meld) { padding:10px 4%; flex-wrap:wrap }
+}
+@media(prefers-reduced-motion:reduce) {
+  .mm-option { transition:none }
+  button.mm-option:active { transform:none }
+}
