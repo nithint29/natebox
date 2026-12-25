@@ -39,3 +39,15 @@ test('offline star can be skipped and missing guesses earn nothing', () => {
   deal(s,players.slice(1))
   assert.deepEqual(view(s).team.map(p=>p.score),[0,0,0,1,1])
 })
+
+test('the deck contains 100 unique prompts, each with four distinct answers', () => {
+  const { cards } = create()
+  assert.equal(cards.length, 100)
+  assert.equal(new Set(cards.map(([q]) => q.trim().toLowerCase())).size, 100)
+  for (const [question, ...answers] of cards) {
+    assert.ok(question.trim())
+    assert.equal(answers.length, 4)
+    assert.ok(answers.every(answer => answer.trim()))
+    assert.equal(new Set(answers.map(a => a.trim().toLowerCase())).size, 4)
+  }
+})
