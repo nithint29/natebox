@@ -403,3 +403,112 @@ aside {
     font-size: 5vw;
   }
 }
+#sound {
+  width: auto;
+  min-height: 40px;
+  background: #ffffff12;
+  color: #fff;
+  border: 1px solid #fff3;
+  padding: 7px 12px;
+  font-size: 14px;
+  margin: 0;
+}
+.seat.winner {
+  border-color: #ffd47d;
+  color: #ffd47d;
+  box-shadow: 0 0 24px #ffbd5455;
+}
+.flight {
+  position: fixed;
+  z-index: 8;
+  top: -10px;
+  left: -10px;
+  pointer-events: none;
+  width: 20px;
+  height: 20px;
+}
+.back {
+  background: repeating-linear-gradient(45deg, #7963c7 0 3px, #b5a8ff 3px 6px);
+  height: 29px;
+  border: 2px solid white;
+  border-radius: 4px;
+}
+.action-label {
+  position: absolute;
+  bottom: 88%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--green);
+  color: var(--bg);
+  white-space: nowrap;
+  z-index: 2;
+}
+.felt.crowd {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  height: auto;
+  border-radius: 36px;
+  margin: 32px auto;
+  padding: 10px;
+  outline: none;
+}
+.crowd .center {
+  grid-column: 1/-1;
+  grid-row: 2;
+  width: 100%;
+  padding: 10px;
+}
+.crowd .center,
+.crowd .seat {
+  position: relative;
+  left: auto !important;
+  top: auto !important;
+  transform: none;
+}
+.crowd .seat {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 3px;
+  font-size: clamp(14px, 1.4vw, 24px);
+}
+.crowd .seat small {
+  font-size: 0.75em;
+  letter-spacing: 0;
+}
+.crowd .seat b {
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .felt.crowd {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .crowd .center {
+    grid-row: 3;
+  }
+}
+@media (max-width: 500px) {
+  header {
+    gap: 4px;
+    font-size: 12px;
+  }
+  header strong {
+    font-size: 22px;
+  }
+  .felt.crowd {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .crowd .center {
+    grid-row: 4;
+  }
+  .seat {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+  }
+}

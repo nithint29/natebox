@@ -16,7 +16,7 @@ npm start
 ```
 
 1. Open http://localhost:8080 on the shared screen and select **Host on this screen**.
-2. Connect 2–8 phones to the same Wi-Fi and scan the QR code. Players can also open the server’s LAN address and enter the four-letter code. The host can join on a phone too.
+2. Connect 2–16 phones to the same Wi-Fi and scan the QR code. Players can also open the server’s LAN address and enter the four-letter code. The host can join on a phone too.
 3. Choose **Play poker**. The shared screen shows the board, pot, stacks and turn. Use your phone to check, call, raise or fold.
 
 Everyone starts with 1,000 play chips. Blinds are 10 and 20. Busted players get a fresh stack on the next deal. Late arrivals join on the next hand. Refresh the same tab to reconnect. An offline player folds after 30 seconds on their turn. No real money.
@@ -30,3 +30,7 @@ Run `npm test` for the poker engine tests. Set `PORT` to change the port or `PUB
 - `public/app.js` renders the lobby, shared screen and phone controls. Register new games in the server game map and client renderer map and add a lobby button. Games with continuous movement will need their own input and update loop.
 
 This first version is for trusted groups on a local network. Local HTTP is unencrypted. Rooms are in memory and expire after four hours without activity or on server restart. Use a single process. Before scaling to multiple instances, add shared room storage and event routing.
+
+## Table effects
+
+The shared display animates deals, bets, folds and payouts. At nine players the table switches to a compact grid. Phones signal your turn and show your private cards. Use the sound button on each device to mute effects. Motion follows the device’s reduced-motion preference.

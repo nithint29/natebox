@@ -9,6 +9,12 @@ import * as poker from './natebox/poker/index.js'
 const games = { poker }
 const rooms = new Map()
 const files = {
+  '/effects.js': ['effects.js', 'text/javascript'],
+  '/deal.wav': ['deal.wav', 'audio/wav'],
+  '/chips.wav': ['chips.wav', 'audio/wav'],
+  '/turn.wav': ['turn.wav', 'audio/wav'],
+  '/win.wav': ['win.wav', 'audio/wav'],
+
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
@@ -127,7 +133,7 @@ io.on('connection', (socket) => {
         } else if (type === 'join') {
           if (typeof name !== 'string' || !name.trim() || name.length > 16)
             throw Error('Enter a name up to 16 characters.')
-          if (room.players.length >= 8) throw Error('Table full.')
+          if (room.players.length >= 16) throw Error('Table full.')
           if (
             room.players.some(
               (p) => p.name.toLowerCase() === name.trim().toLowerCase(),

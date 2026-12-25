@@ -45,13 +45,15 @@ socket.on('closed', () => {
   location.replace('/')
 })
 socket.on('state', (s) => {
+  const previous = state
   state = s
   statusText.textContent = '● Room  ' + s.code
   main.innerHTML = s.table ? renderers[s.game](s) : lobby(s)
+  pokerEffects(previous, s)
 })
 function home() {
   main.innerHTML = `<section class="home"><div class="hero"><div class="art">${card('As')}${card('Kh')}<b class="chip">✦</b></div>
-  <small>01 / GAME NIGHT</small><h1>Deal me <em>in.</em></h1><p>Texas Hold’em · 2–8 players · Play chips</p></div>
+  <small>01 / GAME NIGHT</small><h1>Deal me <em>in.</em></h1><p>Texas Hold’em · 2–16 players · Play chips</p></div>
   <form><h2>Join a room</h2><label>Room code<input name="code" autocomplete="off" required maxlength="4" minlength="4" placeholder="ABCD" value="${esc(initial)}"></label>
   <label>Your name<input name="name" required maxlength="16" placeholder="Nickname"></label>
   <button>Join game →</button><button type="button" class="secondary" data-do="create">Host on this screen</button></form></section>`
@@ -73,12 +75,12 @@ const clear = (s) =>
 function lobby(s) {
   const n = s.players.filter((p) => p.online).length
   return `<section class="lobby ${s.host ? '' : 'mobile'}">${s.host ? `<div class="invite"><small>SCAN TO JOIN</small>${qr(s)}<h1>${s.code}</h1><p>Join on your phone to play.</p></div>` : ''}
-  <div><small>${n} / 8 CONNECTED</small><h2>${s.host ? 'Gather your crew' : 'You’re in!'}</h2>
+  <div><small>${n} / 16 CONNECTED</small><h2>${s.host ? 'Gather your crew' : 'You’re in!'}</h2>
   <div class="roster">${s.players.map((p) => `<span>${esc(p.name)}${p.id === s.id ? ' (you)' : ''}${p.online ? '' : ' · offline'}</span>`).join('') || 'Waiting for players…'}</div>
   ${
     s.host
       ? `<button data-do="start" ${n < 2 ? 'disabled' : ''}>♠ &nbsp; Play poker →</button>
-  <p>Texas Hold’em · 2–8 players</p>${clear(s)}<button class="quiet" data-do="close">Close room</button>`
+  <p>Texas Hold’em · 2–16 players</p>${clear(s)}<button class="quiet" data-do="close">Close room</button>`
       : '<p>Waiting for the host to start…</p>'
   }</div></section>`
 }
@@ -101,12 +103,12 @@ function poker(s) {
   const pot = `<strong>Pot &nbsp; ${chips(t.pot)}</strong>`
   if (s.host) {
     return `<div class="bar"><div><h2>Texas Hold’em</h2>${info} · Blinds 10 / 20</div><div>Join &nbsp; <b>${s.code}</b> ${qr(s)}</div></div>
-    <section class="felt"><div class="center">${t.playing ? pot : ''}${board(t)}<div class="outcome">${results || turn}</div></div>
+    <section class="felt ${t.seats.length > 8 ? 'crowd' : ''}" style="--cols:${Math.ceil(t.seats.length / 2)}"><div class="center">${t.playing ? pot : ''}${board(t)}<div class="outcome">${results || turn}</div></div>
     ${t.seats
       .map((p, i) => {
         const a = (2 * Math.PI * i) / t.seats.length
         const online = s.players.some((q) => q.id === p.id && q.online)
-        return `<div class="seat ${p === actor ? 'active' : ''} ${p.folded ? 'folded' : ''}" style="left:${50 + 46 * Math.sin(a)}%;top:${50 - 48 * Math.cos(a)}%">
+        return `<div data-player="${p.id}" class="seat ${p === actor ? 'active' : ''} ${p.folded ? 'folded' : ''}" style="left:${50 + 46 * Math.sin(a)}%;top:${50 - 48 * Math.cos(a)}%">
       <b>${t.button === p.id ? 'Ⓓ ' : ''}${esc(p.name)}</b><div>${chips(p.stack)}</div>
       <small>${!online ? 'Offline' : !p.stack && t.playing ? 'All in' : p.action} ${(t.playing && p.bet) || ''}</small></div>`
       })

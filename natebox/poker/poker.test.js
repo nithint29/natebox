@@ -56,8 +56,8 @@ test('a tied board splits the pot and refunds the larger stack', () => {
     [500, 200],
   )
 })
-test('2–8 seats conserve chips through full rounds', () => {
-  for (let n = 2; n <= 8; n++) {
+test('2–16 seats conserve chips through full rounds', () => {
+  for (let n = 2; n <= 16; n++) {
     const g = setup(...Array(n).fill(1000))
     let count = 0
     while (g.playing) {
